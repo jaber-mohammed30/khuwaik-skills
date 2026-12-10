@@ -108,6 +108,8 @@ const $=s=>document.querySelector(s);
 const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const today=new Date();
 const todayStr=today.getFullYear()+'-'+String(today.getMonth()+1).padStart(2,'0')+'-'+String(today.getDate()).padStart(2,'0');
+function why(r){r=r.trim();return /^(ل|ب|نظراً|نظرا|بسبب|بناءً|بناء)/.test(r)?r:'بسبب '+r}
+function dur(d){const n=parseInt(String(d).replace(/[٠-٩]/g,c=>'٠١٢٣٤٥٦٧٨٩'.indexOf(c)),10);if(!n||String(n)!==String(d).trim().replace(/[٠-٩]/g,c=>'٠١٢٣٤٥٦٧٨٩'.indexOf(c)))return `(${d}) يوم`;if(n===1)return 'يوم واحد';if(n===2)return 'يومين';if(n<=10)return `(${n}) أيام`;return `(${n}) يوماً`}
 function fmtDate(v){if(!v)return '';const m=/^(\d{4})-(\d{2})-(\d{2})$/.exec(v);return m?`${+m[3]}/${+m[2]}/${m[1]}م`:v}
 
 // common blocks
@@ -120,12 +122,12 @@ const DATE=[{k:'date',l:'تاريخ الخطاب',t:'date',v:todayStr},{k:'hijri
 const T=[
 {g:'emp',id:'leave',n:'طلب إجازة',f:[...DATE,...TO,{s:'تفاصيل الإجازة'},{k:'type',l:'نوع الإجازة',t:'sel',opts:['اعتيادية','اضطرارية','مرضية','بدون راتب','زواج','مولود']},{k:'from',l:'من تاريخ',t:'date'},{k:'to',l:'إلى تاريخ',t:'date'},{k:'days',l:'عدد الأيام'},{k:'reason',l:'السبب',o:1},{k:'delegate',l:'القائم بالعمل أثناء الإجازة',o:1},{s:'بيانات الموظف'},...SENDER],
  subj:v=>`طلب إجازة ${v.type}`,
- body:v=>[`أتقدم لسعادتكم بطلب الموافقة على منحي إجازة ${v.type} لمدة (${v.days}) يوم، اعتباراً من تاريخ ${v.from} وحتى تاريخ ${v.to}${v.reason_?`، وذلك ${v.reason}`:''}.`,
+ body:v=>[`أتقدم لسعادتكم بطلب الموافقة على منحي إجازة ${v.type} لمدة ${v.days_?dur(vals.days):v.days}، اعتباراً من تاريخ ${v.from} وحتى تاريخ ${v.to}${v.reason_?`، وذلك ${why(v.reason)}`:''}.`,
  `وسأحرص على إنجاز المهام العاجلة قبل بدء الإجازة${v.delegate_?`، وسيتولى الزميل/ ${v.delegate} متابعة الأعمال خلال فترة غيابي`:''}، وأكون على تواصل عند الحاجة.`,
  `آمل التكرم بالموافقة.`]},
 {g:'emp',id:'excuse',n:'اعتذار عن غياب',f:[...DATE,...TO,{s:'تفاصيل الغياب'},{k:'absDate',l:'تاريخ الغياب',t:'date'},{k:'reason',l:'السبب'},{k:'att',l:'مرفقات',t:'sel',opts:['بدون مرفقات','مرفق تقرير طبي','مرفق ما يثبت العذر']},{s:'بيانات الموظف'},...SENDER],
  subj:v=>`اعتذار عن الغياب بتاريخ ${v.absDate}`,
- body:v=>[`أتقدم لسعادتكم باعتذاري عن الغياب عن العمل يوم ${v.absDate}، وذلك بسبب ${v.reason}.`,
+ body:v=>[`أتقدم لسعادتكم باعتذاري عن الغياب عن العمل يوم ${v.absDate}، وذلك ${why(v.reason)}.`,
  v.att==='بدون مرفقات'?`وأؤكد حرصي على الالتزام بالدوام، وسأقوم بإبلاغ مديري المباشر مسبقاً في حال وجود أي ظرف مستقبلاً.`:`و${v.att.replace('مرفق','تجدون مرفقاً')}، وأؤكد حرصي على الالتزام بالدوام وإبلاغ مديري المباشر مسبقاً في حال وجود أي ظرف مستقبلاً.`,
  `آمل التكرم بقبول عذري واحتسابه وفق الأنظمة المتبعة.`]},
 {g:'emp',id:'salreq',n:'طلب تعريف بالراتب',f:[...DATE,...TO,{s:'تفاصيل الطلب'},{k:'entity',l:'الجهة الموجّه لها التعريف',ph:'مثال: بنك ...'},{k:'withSal',l:'يذكر الراتب؟',t:'sel',opts:['مع ذكر الراتب','بدون ذكر الراتب']},{k:'lang',l:'اللغة',t:'sel',opts:['باللغة العربية','باللغة الإنجليزية','باللغتين']},{s:'بيانات الموظف'},...SENDER],
@@ -138,7 +140,7 @@ const T=[
  `${v.details}`,`وعليه، أرجو التكرم بـ${v.ask}، مع استعدادي التام لتقديم أي إيضاحات أو مستندات تدعم ذلك.`]},
 {g:'emp',id:'transfer',n:'طلب نقل',f:[...DATE,...TO,{s:'تفاصيل النقل'},{k:'fromD',l:'من إدارة / فرع'},{k:'toD',l:'إلى إدارة / فرع'},{k:'reason',l:'السبب',o:1},{s:'بيانات الموظف'},...SENDER],
  subj:v=>`طلب نقل إلى ${v.toD}`,
- body:v=>[`أتقدم لسعادتكم بطلب نقلي من ${v.fromD} إلى ${v.toD}${v.reason_?`، وذلك ${v.reason}`:''}.`,
+ body:v=>[`أتقدم لسعادتكم بطلب نقلي من ${v.fromD} إلى ${v.toD}${v.reason_?`، وذلك ${why(v.reason)}`:''}.`,
  `وأؤكد التزامي بتسليم ما لدي من أعمال بشكل كامل قبل النقل، وحرصي على مواصلة العطاء في موقعي الجديد.`,`آمل التكرم بالنظر في طلبي والموافقة عليه.`]},
 {g:'emp',id:'resign',n:'استقالة',f:[...DATE,...TO,{s:'تفاصيل الاستقالة'},{k:'lastDay',l:'آخر يوم عمل',t:'date'},{k:'notice',l:'مدة الإشعار',o:1,ph:'مثال: 30 يوماً'},{s:'بيانات الموظف'},...SENDER],
  subj:()=>`استقالة`,
@@ -195,7 +197,8 @@ function data(html){
 }
 function build(html){
  const v=data(html);const fem=vals.toG==='أنثى';
- const to=cur.to?cur.to(v):`سعادة/ ${v.toTitle}${vals.toName?.trim()?` ${v.toName}`:''}  ${fem?'المحترمة':'المحترم'}`;
+ const ttl=fem&&vals.toTitle?.trim()?v.toTitle.replace(/^مدير /,'مديرة ').replace(/^رئيس /,'رئيسة '):v.toTitle;
+ const to=cur.to?cur.to(v):`سعادة/ ${ttl}${vals.toName?.trim()?` ${fem?'الأستاذة':'الأستاذ'}/ ${v.toName}`:''}  ${fem?'المحترمة':'المحترم'}`;
  const isHR=cur.g==='hr';
  const sign=isHR?[`${v.hrTitle}`,`${v.hrName}`,`التوقيع: ..................`,`الختم:`]
   :[`مقدمه:`,`الاسم: ${v.name}`,`الوظيفة: ${v.job}`,...(vals.empid?.trim()?[`الرقم الوظيفي: ${v.empid}`]:[]),...(vals.dept?.trim()&&cur.id!=='start'?[`الإدارة: ${v.dept}`]:[]),...(vals.mobile?.trim()?[`الجوال: ${v.mobile}`]:[]),`التوقيع: ..................`];
